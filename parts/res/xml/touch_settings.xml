@@ -16,9 +16,10 @@
 -->
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <com.android.settingslib.widget.MainSwitchPreference
+    <SwitchPreferenceCompat
         android:defaultValue="false"
         android:key="touch_game_mode"
+        android:persistent="false"
         android:title="@string/touch_game_mode_title" />
 
     <org.lineageos.settings.widget.SeekBarPreference

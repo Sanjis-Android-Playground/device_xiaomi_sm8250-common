@@ -19,25 +19,25 @@ import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.MenuItem;
-import android.widget.CompoundButton;
-import android.widget.CompoundButton.OnCheckedChangeListener;
 
+import androidx.preference.Preference;
 import androidx.preference.PreferenceManager;
+import androidx.preference.SwitchPreferenceCompat;
 
-import com.android.settingslib.widget.MainSwitchPreference;
 import com.android.settingslib.widget.SettingsBasePreferenceFragment;
 
 import org.lineageos.settings.R;
 import org.lineageos.settings.widget.SeekBarPreference;
 
 public class TouchSettingsFragment extends SettingsBasePreferenceFragment
-        implements SharedPreferences.OnSharedPreferenceChangeListener, OnCheckedChangeListener {
+        implements SharedPreferences.OnSharedPreferenceChangeListener,
+        Preference.OnPreferenceChangeListener {
 
     private SharedPreferences mSharedPrefs;
     private SeekBarPreference mTouchSensitivity;
     private SeekBarPreference mTouchResponse;
     private SeekBarPreference mTouchResistant;
-    private MainSwitchPreference mGameMode;
+    private SwitchPreferenceCompat mGameMode;
 
     private String packageName = "";
 
@@ -55,11 +55,11 @@ public class TouchSettingsFragment extends SettingsBasePreferenceFragment
 
         requireActivity().setTitle(getResources().getString(R.string.touch_control_title));
 
-        mGameMode = (MainSwitchPreference) findPreference(Constants.PREF_TOUCH_GAME_MODE);
+        mGameMode = (SwitchPreferenceCompat) findPreference(Constants.PREF_TOUCH_GAME_MODE);
         if (!TextUtils.isEmpty(appName)) {
             mGameMode.setTitle(getString(R.string.touch_game_mode_app_title, appName));
         }
-        mGameMode.addOnSwitchChangeListener(this);
+        mGameMode.setOnPreferenceChangeListener(this);
 
         mTouchResistant = (SeekBarPreference) findPreference(Constants.PREF_TOUCH_RESISTANT);
         mTouchResponse = (SeekBarPreference) findPreference(Constants.PREF_TOUCH_RESPONSE);
@@ -90,10 +90,7 @@ public class TouchSettingsFragment extends SettingsBasePreferenceFragment
 
     @Override
     public void onSharedPreferenceChanged(SharedPreferences sharedPrefs, String key) {
-        if (Constants.PREF_TOUCH_GAME_MODE.equals(key)) {
-            updateTouchModes(sharedPrefs.getBoolean(key, false) ? 1 : 0,
-                    Constants.TOUCH_GAME_MODE);
-        } else if (Constants.PREF_TOUCH_RESPONSE.equals(key)) {
+        if (Constants.PREF_TOUCH_RESPONSE.equals(key)) {
             updateTouchModes(sharedPrefs.getInt(key, 0), Constants.TOUCH_RESPONSE);
         } else if (Constants.PREF_TOUCH_SENSITIVITY.equals(key)) {
             updateTouchModes(sharedPrefs.getInt(key, 0), Constants.TOUCH_SENSITIVITY);
@@ -103,11 +100,16 @@ public class TouchSettingsFragment extends SettingsBasePreferenceFragment
     }
 
     @Override
-    public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
-        mGameMode.setChecked(isChecked);
-        mTouchSensitivity.setEnabled(isChecked);
-        mTouchResponse.setEnabled(isChecked);
-        mTouchResistant.setEnabled(isChecked);
+    public boolean onPreferenceChange(Preference preference, Object newValue) {
+        if (preference == mGameMode) {
+            boolean isChecked = (Boolean) newValue;
+            updateTouchModes(isChecked ? 1 : 0, Constants.TOUCH_GAME_MODE);
+            mTouchSensitivity.setEnabled(isChecked);
+            mTouchResponse.setEnabled(isChecked);
+            mTouchResistant.setEnabled(isChecked);
+            return true;
+        }
+        return false;
     }
 
     private void updateDefaults() {
