@@ -56,21 +56,21 @@ public class ThermalTileService extends TileService {
         tile.setState(Tile.STATE_ACTIVE);
 
         switch (mThermalUtils.getQsMode()) {
+            case ThermalUtils.QS_MODE_BATTERY:
+                tile.setIcon(Icon.createWithResource(this, R.drawable.ic_qs_thermal_battery));
+                tile.setLabel(getString(R.string.thermal_qs_battery));
+                tile.setSubtitle(getString(R.string.thermal_qs_battery));
+                break;
             case ThermalUtils.QS_MODE_DEFAULT:
                 tile.setIcon(Icon.createWithResource(this, R.drawable.ic_qs_thermal_default));
                 tile.setLabel(getString(R.string.thermal_qs_default));
                 tile.setSubtitle(getString(R.string.thermal_qs_default));
                 break;
             case ThermalUtils.QS_MODE_PERFORMANCE:
+            default:
                 tile.setIcon(Icon.createWithResource(this, R.drawable.ic_qs_thermal_performance));
                 tile.setLabel(getString(R.string.thermal_qs_performance));
                 tile.setSubtitle(getString(R.string.thermal_qs_performance));
-                break;
-            case ThermalUtils.QS_MODE_BATTERY:
-            default:
-                tile.setIcon(Icon.createWithResource(this, R.drawable.ic_qs_thermal_battery));
-                tile.setLabel(getString(R.string.thermal_qs_battery));
-                tile.setSubtitle(getString(R.string.thermal_qs_battery));
                 break;
         }
 

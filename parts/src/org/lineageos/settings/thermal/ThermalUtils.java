@@ -229,9 +229,9 @@ public final class ThermalUtils {
     }
 
     protected int getQsMode() {
-        int mode = mSharedPrefs.getInt(THERMAL_QS_MODE, QS_MODE_BATTERY);
+        int mode = mSharedPrefs.getInt(THERMAL_QS_MODE, QS_MODE_PERFORMANCE);
         return (mode >= QS_MODE_BATTERY && mode <= QS_MODE_PERFORMANCE)
-                ? mode : QS_MODE_BATTERY;
+                ? mode : QS_MODE_PERFORMANCE;
     }
 
     protected String getQsState() {
