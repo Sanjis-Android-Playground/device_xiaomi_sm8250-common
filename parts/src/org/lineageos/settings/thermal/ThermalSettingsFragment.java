@@ -1,5 +1,5 @@
 /**
- * Copyright (C) 2020 The LineageOS Project
+ * Copyright (C) 2020-2026 The LineageOS Project
  * <p>
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,16 +16,13 @@
 package org.lineageos.settings.thermal;
 
 import android.annotation.Nullable;
-import android.app.ActionBar;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
-import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.text.TextUtils;
-import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -33,18 +30,17 @@ import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.BaseAdapter;
 import android.widget.ImageView;
-import android.widget.ListView;
 import android.widget.SectionIndexer;
 import android.widget.Spinner;
 import android.widget.Switch;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
-import androidx.recyclerview.widget.RecyclerView;
+import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.android.settingslib.applications.ApplicationsState;
-import com.android.settingslib.widget.SettingsBasePreferenceFragment;
 
 import org.lineageos.settings.R;
 
@@ -54,85 +50,50 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-public class ThermalSettingsFragment extends SettingsBasePreferenceFragment
+public class ThermalSettingsFragment extends Fragment
         implements ApplicationsState.Callbacks {
 
     private AllPackagesAdapter mAllPackagesAdapter;
     private ApplicationsState mApplicationsState;
     private ApplicationsState.Session mSession;
     private ActivityFilter mActivityFilter;
-    private Map<String, ApplicationsState.AppEntry> mEntryMap =
-            new HashMap<String, ApplicationsState.AppEntry>();
+    private final Map<String, ApplicationsState.AppEntry> mEntryMap = new HashMap<>();
 
     private RecyclerView mAppsRecyclerView;
-    private Spinner mRegionSpinner;
-    private Switch mCoolModeSwitch;
-
     private ThermalUtils mThermalUtils;
-
-    @Override
-    public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
-    }
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        mApplicationsState = ApplicationsState.getInstance(getActivity().getApplication());
+        mApplicationsState = ApplicationsState.getInstance(requireActivity().getApplication());
         mSession = mApplicationsState.newSession(this);
         mSession.onResume();
-        mActivityFilter = new ActivityFilter(getActivity().getPackageManager());
+        mActivityFilter = new ActivityFilter(requireActivity().getPackageManager());
 
-        mAllPackagesAdapter = new AllPackagesAdapter(getActivity());
-
-        mThermalUtils = new ThermalUtils(getActivity());
+        mAllPackagesAdapter = new AllPackagesAdapter();
+        mThermalUtils = new ThermalUtils(requireActivity());
     }
 
     @Override
-    public View onCreateView(LayoutInflater inflater, ViewGroup container,
+    public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
         return inflater.inflate(R.layout.thermal_layout, container, false);
     }
 
     @Override
-    public void onViewCreated(final View view, @Nullable Bundle savedInstanceState) {
+    public void onViewCreated(@NonNull final View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
         mAppsRecyclerView = view.findViewById(R.id.thermal_rv_view);
-        mAppsRecyclerView.setLayoutManager(new LinearLayoutManager(getActivity()));
+        mAppsRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
         mAppsRecyclerView.setAdapter(mAllPackagesAdapter);
-
-        mRegionSpinner = view.findViewById(R.id.thermal_region);
-        ArrayAdapter<CharSequence> regionAdapter = ArrayAdapter.createFromResource(
-                getActivity(), R.array.thermal_region_entries,
-                android.R.layout.simple_spinner_item);
-        regionAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        mRegionSpinner.setAdapter(regionAdapter);
-        mRegionSpinner.setSelection(ThermalUtils.getSelectedRegion(), false);
-        mRegionSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                if (!ThermalUtils.setSelectedRegion(position)) {
-                    mRegionSpinner.setSelection(ThermalUtils.getSelectedRegion(), false);
-                }
-            }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {
-            }
-        });
-
-        mCoolModeSwitch = view.findViewById(R.id.thermal_cool_mode);
-        mCoolModeSwitch.setChecked(mThermalUtils.isCoolModeEnabled());
-        mCoolModeSwitch.setOnCheckedChangeListener((buttonView, isChecked) ->
-                mThermalUtils.setCoolModeEnabled(isChecked));
     }
-
 
     @Override
     public void onResume() {
         super.onResume();
-        getActivity().setTitle(getResources().getString(R.string.thermal_title));
+        requireActivity().setTitle(getResources().getString(R.string.thermal_title));
         rebuild();
     }
 
@@ -183,24 +144,10 @@ public class ThermalSettingsFragment extends SettingsBasePreferenceFragment
     public void onRunningStateChanged(boolean running) {
     }
 
-    @Override
-    public void setDivider(@androidx.annotation.Nullable final Drawable divider) {
-        RecyclerView list = getListView();
-        if (list == null) {
-            View root = getView();
-            if (root != null) {
-                root.post(() -> setDivider(divider));
-            }
-            return;
-        }
-
-        super.setDivider(divider);
-    }
-
     private void handleAppEntries(List<ApplicationsState.AppEntry> entries) {
-        final ArrayList<String> sections = new ArrayList<String>();
-        final ArrayList<Integer> positions = new ArrayList<Integer>();
-        final PackageManager pm = getActivity().getPackageManager();
+        final ArrayList<String> sections = new ArrayList<>();
+        final ArrayList<Integer> positions = new ArrayList<>();
+        final PackageManager pm = requireActivity().getPackageManager();
         String lastSectionIndex = null;
         int offset = 0;
 
@@ -258,28 +205,68 @@ public class ThermalSettingsFragment extends SettingsBasePreferenceFragment
         }
     }
 
-    private class ViewHolder extends RecyclerView.ViewHolder {
-        private TextView title;
-        private Spinner mode;
-        private ImageView icon;
-        private View rootView;
-        private ImageView stateIcon;
-        private ImageView touchIcon;
+    private class HeaderViewHolder extends RecyclerView.ViewHolder {
+        private final Spinner regionSpinner;
+        private final Switch coolModeSwitch;
+        private final View coolModeRow;
 
-        private ViewHolder(View view) {
+        private HeaderViewHolder(View view) {
+            super(view);
+            regionSpinner = view.findViewById(R.id.thermal_region);
+            coolModeSwitch = view.findViewById(R.id.thermal_cool_mode);
+            coolModeRow = view.findViewById(R.id.thermal_cool_mode_row);
+
+            ArrayAdapter<CharSequence> regionAdapter = ArrayAdapter.createFromResource(
+                    view.getContext(), R.array.thermal_region_entries,
+                    android.R.layout.simple_spinner_item);
+            regionAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+            regionSpinner.setAdapter(regionAdapter);
+        }
+
+        private void bind() {
+            regionSpinner.setOnItemSelectedListener(null);
+            regionSpinner.setSelection(ThermalUtils.getSelectedRegion(), false);
+            regionSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+                @Override
+                public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                    if (!ThermalUtils.setSelectedRegion(position)) {
+                        regionSpinner.setSelection(ThermalUtils.getSelectedRegion(), false);
+                    }
+                }
+
+                @Override
+                public void onNothingSelected(AdapterView<?> parent) {
+                }
+            });
+
+            coolModeSwitch.setOnCheckedChangeListener(null);
+            coolModeSwitch.setChecked(mThermalUtils.isCoolModeEnabled());
+            coolModeSwitch.setOnCheckedChangeListener((buttonView, isChecked) ->
+                    mThermalUtils.setCoolModeEnabled(isChecked));
+            coolModeRow.setOnClickListener(v -> coolModeSwitch.toggle());
+        }
+    }
+
+    private static class AppViewHolder extends RecyclerView.ViewHolder {
+        private final TextView title;
+        private final Spinner mode;
+        private final ImageView icon;
+        private final ImageView stateIcon;
+        private final ImageView touchIcon;
+
+        private AppViewHolder(View view) {
             super(view);
             this.title = view.findViewById(R.id.app_name);
             this.mode = view.findViewById(R.id.app_mode);
             this.icon = view.findViewById(R.id.app_icon);
             this.stateIcon = view.findViewById(R.id.state);
             this.touchIcon = view.findViewById(R.id.touch);
-            this.rootView = view;
 
             view.setTag(this);
         }
     }
 
-    private class ModeAdapter extends BaseAdapter {
+    private static class ModeAdapter extends BaseAdapter {
 
         private final LayoutInflater inflater;
         private final int[] items = {
@@ -317,6 +304,22 @@ public class ThermalSettingsFragment extends SettingsBasePreferenceFragment
             if (convertView != null) {
                 view = (TextView) convertView;
             } else {
+                view = (TextView) inflater.inflate(android.R.layout.simple_spinner_item,
+                        parent, false);
+            }
+
+            view.setText(items[position]);
+            view.setTextSize(14f);
+
+            return view;
+        }
+
+        @Override
+        public View getDropDownView(int position, View convertView, ViewGroup parent) {
+            TextView view;
+            if (convertView != null) {
+                view = (TextView) convertView;
+            } else {
                 view = (TextView) inflater.inflate(android.R.layout.simple_spinner_dropdown_item,
                         parent, false);
             }
@@ -328,77 +331,88 @@ public class ThermalSettingsFragment extends SettingsBasePreferenceFragment
         }
     }
 
-    private class AllPackagesAdapter extends RecyclerView.Adapter<ViewHolder>
+    private class AllPackagesAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
             implements AdapterView.OnItemSelectedListener, SectionIndexer {
 
-        private List<ApplicationsState.AppEntry> mEntries = new ArrayList<>();
-        private String[] mSections;
-        private int[] mPositions;
+        private static final int VIEW_TYPE_HEADER = 0;
+        private static final int VIEW_TYPE_APP = 1;
 
-        public AllPackagesAdapter(Context context) {
-            mActivityFilter = new ActivityFilter(context.getPackageManager());
-        }
+        private List<ApplicationsState.AppEntry> mEntries = new ArrayList<>();
+        private String[] mSections = new String[0];
+        private int[] mPositions = new int[0];
 
         @Override
         public int getItemCount() {
-            return mEntries.size();
+            return mEntries.size() + 1;
+        }
+
+        @Override
+        public int getItemViewType(int position) {
+            return position == 0 ? VIEW_TYPE_HEADER : VIEW_TYPE_APP;
         }
 
         @Override
         public long getItemId(int position) {
-            return mEntries.get(position).id;
+            return position == 0 ? RecyclerView.NO_ID : mEntries.get(position - 1).id;
         }
 
         @NonNull
         @Override
-        public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-            ViewHolder holder = new ViewHolder(LayoutInflater.from(parent.getContext())
-                    .inflate(R.layout.thermal_list_item, parent, false));
-            Context context = holder.itemView.getContext();
-            holder.mode.setAdapter(new ModeAdapter(context));
+        public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            LayoutInflater inflater = LayoutInflater.from(parent.getContext());
+            if (viewType == VIEW_TYPE_HEADER) {
+                return new HeaderViewHolder(
+                        inflater.inflate(R.layout.thermal_header, parent, false));
+            }
+            AppViewHolder holder = new AppViewHolder(
+                    inflater.inflate(R.layout.thermal_list_item, parent, false));
+            holder.mode.setAdapter(new ModeAdapter(holder.itemView.getContext()));
             holder.mode.setOnItemSelectedListener(this);
             return holder;
         }
 
         @Override
-        public void onBindViewHolder(ViewHolder holder, int position) {
-            ApplicationsState.AppEntry entry = mEntries.get(position);
+        public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
+            if (holder instanceof HeaderViewHolder) {
+                ((HeaderViewHolder) holder).bind();
+                return;
+            }
+
+            AppViewHolder appHolder = (AppViewHolder) holder;
+            ApplicationsState.AppEntry entry = mEntries.get(position - 1);
 
             if (entry == null) {
                 return;
             }
 
-            holder.touchIcon.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View view) {
-                    TouchSettingsFragment touchSettingsFragment = new TouchSettingsFragment();
-                    Bundle bundle = new Bundle();
-                    bundle.putString("appName", entry.label);
-                    bundle.putString("packageName", entry.info.packageName);
-                    touchSettingsFragment.setArguments(bundle);
-                    getActivity().getFragmentManager().beginTransaction()
-                            .replace(R.id.content_frame, touchSettingsFragment, "touchSettingsFragment")
-                            .addToBackStack(null)
-                            .commit();
-                }
+            appHolder.touchIcon.setOnClickListener(view -> {
+                TouchSettingsFragment touchSettingsFragment = new TouchSettingsFragment();
+                Bundle bundle = new Bundle();
+                bundle.putString("appName", entry.label);
+                bundle.putString("packageName", entry.info.packageName);
+                touchSettingsFragment.setArguments(bundle);
+                getParentFragmentManager().beginTransaction()
+                        .replace(com.android.settingslib.collapsingtoolbar.R.id.content_frame,
+                                touchSettingsFragment, "touchSettingsFragment")
+                        .addToBackStack(null)
+                        .commit();
             });
 
-            holder.title.setText(entry.label);
-            holder.title.setOnClickListener(v -> holder.mode.performClick());
+            appHolder.title.setText(entry.label);
+            appHolder.title.setOnClickListener(v -> appHolder.mode.performClick());
             mApplicationsState.ensureIcon(entry);
-            holder.icon.setImageDrawable(entry.icon);
+            appHolder.icon.setImageDrawable(entry.icon);
             int packageState = mThermalUtils.getStateForPackage(entry.info.packageName);
-            holder.mode.setSelection(packageState, false);
-            holder.mode.setTag(entry);
-            int stateIconDawable = getStateDrawable(mThermalUtils.getStateForPackage(
-                    entry.info.packageName));
-            if (stateIconDawable == R.drawable.ic_thermal_gaming ||
-                    stateIconDawable == R.drawable.ic_thermal_benchmark) {
-                holder.touchIcon.setVisibility(View.VISIBLE);
+            appHolder.mode.setTag(entry);
+            appHolder.mode.setSelection(packageState, false);
+            int stateIconDrawable = getStateDrawable(packageState);
+            if (stateIconDrawable == R.drawable.ic_thermal_gaming ||
+                    stateIconDrawable == R.drawable.ic_thermal_benchmark) {
+                appHolder.touchIcon.setVisibility(View.VISIBLE);
             } else {
-                holder.touchIcon.setVisibility(View.GONE);
+                appHolder.touchIcon.setVisibility(View.GONE);
             }
-            holder.stateIcon.setImageResource(stateIconDawable);
+            appHolder.stateIcon.setImageResource(stateIconDrawable);
         }
 
         private void setEntries(List<ApplicationsState.AppEntry> entries,
@@ -412,14 +426,21 @@ public class ThermalSettingsFragment extends SettingsBasePreferenceFragment
             notifyDataSetChanged();
         }
 
-
         @Override
         public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
             final ApplicationsState.AppEntry entry = (ApplicationsState.AppEntry) parent.getTag();
+            if (entry == null) {
+                return;
+            }
             int currentState = mThermalUtils.getStateForPackage(entry.info.packageName);
             if (currentState != position) {
                 mThermalUtils.writePackage(entry.info.packageName, position);
-                notifyDataSetChanged();
+                int idx = mEntries.indexOf(entry);
+                if (idx >= 0) {
+                    notifyItemChanged(idx + 1);
+                } else {
+                    notifyDataSetChanged();
+                }
             }
         }
 
@@ -429,20 +450,21 @@ public class ThermalSettingsFragment extends SettingsBasePreferenceFragment
 
         @Override
         public int getPositionForSection(int section) {
-            if (section < 0 || section >= mSections.length) {
+            if (mSections == null || mPositions == null
+                    || section < 0 || section >= mSections.length) {
                 return -1;
             }
 
-            return mPositions[section];
+            return mPositions[section] + 1;
         }
 
         @Override
         public int getSectionForPosition(int position) {
-            if (position < 0 || position >= getItemCount()) {
+            if (mPositions == null || position <= 0 || position >= getItemCount()) {
                 return -1;
             }
 
-            final int index = Arrays.binarySearch(mPositions, position);
+            final int index = Arrays.binarySearch(mPositions, position - 1);
 
             /*
              * Consider this example: section positions are 0, 3, 5; the supplied
@@ -464,7 +486,7 @@ public class ThermalSettingsFragment extends SettingsBasePreferenceFragment
     private class ActivityFilter implements ApplicationsState.AppFilter {
 
         private final PackageManager mPackageManager;
-        private final List<String> mLauncherResolveInfoList = new ArrayList<String>();
+        private final List<String> mLauncherResolveInfoList = new ArrayList<>();
 
         private ActivityFilter(PackageManager packageManager) {
             this.mPackageManager = packageManager;

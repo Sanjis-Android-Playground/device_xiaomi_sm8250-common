@@ -55,7 +55,9 @@
 
     <!-- Touch Control Settings -->
     <string name="touch_control_title">Touch Control</string>
+    <string name="touch_control_content_description">Touch control settings</string>
     <string name="touch_game_mode_title">Enable</string>
+    <string name="touch_game_mode_app_title">Enable for %1$s</string>
     <string name="touch_response_title">Responsivity</string>
     <string name="touch_response_summary">Controls touch response</string>
     <string name="touch_sensitivity_title">Sensitivity</string>

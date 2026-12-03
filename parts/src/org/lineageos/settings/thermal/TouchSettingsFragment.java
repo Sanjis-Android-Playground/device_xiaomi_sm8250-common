@@ -15,22 +15,22 @@
  */
 package org.lineageos.settings.thermal;
 
-import android.app.ActionBar;
 import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.view.MenuItem;
 import android.widget.CompoundButton;
 import android.widget.CompoundButton.OnCheckedChangeListener;
 
-import androidx.preference.PreferenceFragment;
 import androidx.preference.PreferenceManager;
 
 import com.android.settingslib.widget.MainSwitchPreference;
+import com.android.settingslib.widget.SettingsBasePreferenceFragment;
 
 import org.lineageos.settings.R;
 import org.lineageos.settings.widget.SeekBarPreference;
 
-public class TouchSettingsFragment extends PreferenceFragment
+public class TouchSettingsFragment extends SettingsBasePreferenceFragment
         implements SharedPreferences.OnSharedPreferenceChangeListener, OnCheckedChangeListener {
 
     private SharedPreferences mSharedPrefs;
@@ -44,7 +44,7 @@ public class TouchSettingsFragment extends PreferenceFragment
     @Override
     public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
         addPreferencesFromResource(R.xml.touch_settings);
-        mSharedPrefs = PreferenceManager.getDefaultSharedPreferences(getContext());
+        mSharedPrefs = PreferenceManager.getDefaultSharedPreferences(requireContext());
 
         Bundle bundle = getArguments();
         String appName = "";
@@ -53,9 +53,12 @@ public class TouchSettingsFragment extends PreferenceFragment
             packageName = bundle.getString("packageName", "");
         }
 
-        getActivity().setTitle(getResources().getString(R.string.touch_control_title));
+        requireActivity().setTitle(getResources().getString(R.string.touch_control_title));
 
         mGameMode = (MainSwitchPreference) findPreference(Constants.PREF_TOUCH_GAME_MODE);
+        if (!TextUtils.isEmpty(appName)) {
+            mGameMode.setTitle(getString(R.string.touch_game_mode_app_title, appName));
+        }
         mGameMode.addOnSwitchChangeListener(this);
 
         mTouchResistant = (SeekBarPreference) findPreference(Constants.PREF_TOUCH_RESISTANT);
@@ -79,10 +82,10 @@ public class TouchSettingsFragment extends PreferenceFragment
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
         if (item.getItemId() == android.R.id.home) {
-            getActivity().onBackPressed();
+            requireActivity().onBackPressed();
             return true;
         }
-        return false;
+        return super.onOptionsItemSelected(item);
     }
 
     @Override
