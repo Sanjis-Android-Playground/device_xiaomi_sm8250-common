@@ -120,10 +120,11 @@
       "Path": "/sys/devices/system/cpu/cpufreq/policy0/scaling_min_freq",
       "Values": [
         "9999999",
+        "1612800",
         "1344000",
         "1171200"
       ],
-      "DefaultIndex": 2,
+      "DefaultIndex": 3,
       "ResetOnInit": true
     },
     {
@@ -145,9 +146,11 @@
       "Path": "/sys/devices/system/cpu/cpufreq/policy4/scaling_min_freq",
       "Values": [
         "9999999",
+        "1574400",
+        "1382400",
         "825600"
       ],
-      "DefaultIndex": 1,
+      "DefaultIndex": 3,
       "ResetOnInit": true
     },
     {
@@ -169,9 +172,11 @@
       "Path": "/sys/devices/system/cpu/cpufreq/policy7/scaling_min_freq",
       "Values": [
         "9999999",
+        "1516800",
+        "1401600",
         "844800"
       ],
-      "DefaultIndex": 1,
+      "DefaultIndex": 3,
       "ResetOnInit": true
     },
     {
@@ -310,9 +315,10 @@
       "Path": "/sys/class/devfreq/soc:qcom,cpu-cpu-llcc-bw/min_freq",
       "Values": [
         "14236",
+        "9155",
         "2288"
       ],
-      "DefaultIndex": 1,
+      "DefaultIndex": 2,
       "ResetOnInit": true
     },
     {
@@ -320,9 +326,10 @@
       "Path": "/sys/class/devfreq/soc:qcom,cpu-llcc-ddr-bw/min_freq",
       "Values": [
         "6881",
+        "2597",
         "762"
       ],
-      "DefaultIndex": 1,
+      "DefaultIndex": 2,
       "ResetOnInit": true
     },
     {
@@ -424,6 +431,27 @@
       ],
       "DefaultIndex": 1,
       "HoldFd": true
+    },
+    {
+      "Name": "UclampTAMin",
+      "Path": "/dev/cpuctl/top-app/cpu.uclamp.min",
+      "Values": [
+        "50",
+        "30",
+        "0"
+      ],
+      "DefaultIndex": 2,
+      "ResetOnInit": true
+    },
+    {
+      "Name": "UclampTALatency",
+      "Path": "/dev/cpuctl/top-app/cpu.uclamp.latency_sensitive",
+      "Values": [
+        "1",
+        "0"
+      ],
+      "DefaultIndex": 1,
+      "ResetOnInit": true
     },
     {
       "Name": "DoubleTapToWake",
@@ -1100,6 +1128,132 @@
       "Node": "ADPFProfileSystemUi",
       "Duration": 0,
       "Value": "REFRESH_60HZ"
+    },
+    {
+      "PowerHint": "COLD_LAUNCH",
+      "Node": "CPULittleClusterMinFreq",
+      "Duration": 3000,
+      "Value": "1612800"
+    },
+    {
+      "PowerHint": "COLD_LAUNCH",
+      "Node": "CPUBigClusterMinFreq",
+      "Duration": 3000,
+      "Value": "1574400"
+    },
+    {
+      "PowerHint": "COLD_LAUNCH",
+      "Node": "CPUBigPlusClusterMinFreq",
+      "Duration": 3000,
+      "Value": "1516800"
+    },
+    {
+      "PowerHint": "COLD_LAUNCH",
+      "Node": "UclampTAMin",
+      "Duration": 3000,
+      "Value": "50"
+    },
+    {
+      "PowerHint": "COLD_LAUNCH",
+      "Node": "UclampTALatency",
+      "Duration": 3000,
+      "Value": "1"
+    },
+    {
+      "PowerHint": "COLD_LAUNCH",
+      "Node": "L3LittleClusterMinFreq",
+      "Duration": 3000,
+      "Value": "1612800000"
+    },
+    {
+      "PowerHint": "COLD_LAUNCH",
+      "Node": "L3BigClusterMinFreq",
+      "Duration": 3000,
+      "Value": "1612800000"
+    },
+    {
+      "PowerHint": "COLD_LAUNCH",
+      "Node": "L3BigPlusClusterMinFreq",
+      "Duration": 3000,
+      "Value": "1612800000"
+    },
+    {
+      "PowerHint": "FLING",
+      "Node": "CPULittleClusterMinFreq",
+      "Duration": 1000,
+      "Value": "1344000"
+    },
+    {
+      "PowerHint": "FLING",
+      "Node": "CPUBigClusterMinFreq",
+      "Duration": 1000,
+      "Value": "1382400"
+    },
+    {
+      "PowerHint": "FLING",
+      "Node": "UclampTAMin",
+      "Duration": 1000,
+      "Value": "30"
+    },
+    {
+      "PowerHint": "FLING",
+      "Node": "UclampTALatency",
+      "Duration": 1000,
+      "Value": "1"
+    },
+    {
+      "PowerHint": "INSTALL",
+      "Node": "CPULittleClusterMinFreq",
+      "Duration": 10000,
+      "Value": "1344000"
+    },
+    {
+      "PowerHint": "INSTALL",
+      "Node": "CPUBigClusterMinFreq",
+      "Duration": 10000,
+      "Value": "1574400"
+    },
+    {
+      "PowerHint": "INSTALL",
+      "Node": "CPUBigPlusClusterMinFreq",
+      "Duration": 10000,
+      "Value": "1401600"
+    },
+    {
+      "PowerHint": "INSTALL",
+      "Node": "CPUBWMinFreq",
+      "Duration": 10000,
+      "Value": "9155"
+    },
+    {
+      "PowerHint": "INSTALL",
+      "Node": "LLCCBWMinFreq",
+      "Duration": 10000,
+      "Value": "2597"
+    },
+    {
+      "PowerHint": "IME_OPEN",
+      "Node": "CPULittleClusterMinFreq",
+      "Duration": 500,
+      "Value": "1344000"
+    },
+    {
+      "PowerHint": "IME_OPEN",
+      "Node": "CPUBigClusterMinFreq",
+      "Duration": 500,
+      "Value": "1382400"
+    },
+    {
+      "PowerHint": "IME_OPEN",
+      "Node": "UclampTAMin",
+      "Duration": 500,
+      "Value": "30"
+    },
+    {
+      "PowerHint": "IME_OPEN",
+      "Node": "UclampTALatency",
+      "Duration": 500,
+      "Value": "1"
     }
   ]
 }
