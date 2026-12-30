@@ -26,6 +26,7 @@ import android.util.Log;
 import androidx.preference.PreferenceManager;
 
 import lineageos.health.HealthInterface;
+import lineageos.providers.LineageSettings;
 
 import org.lineageos.settings.utils.FileUtils;
 
@@ -393,30 +394,120 @@ public final class ChargingModeUtils {
         }
     }
 
-    // ---- LineageOS Charging Control coordination ----
+    // ---- LineageOS Charging Control coordination (via LineageSettings.System) ----
+    // Note: devicesettings_app is non-coredomain, so Treble neverallow forbids binding
+    // directly to the `lineagehealth` service_manager entry. ChargingControlController
+    // observes these LineageSettings.System keys directly via ContentObserver.
 
-    public HealthInterface getHealthInterface() {
+    public boolean isChargingControlSupported() {
         try {
-            HealthInterface hi = HealthInterface.getInstance(mContext);
-            return (hi != null && hi.isChargingControlSupported()) ? hi : null;
+            return mContext.getResources().getBoolean(
+                    org.lineageos.platform.internal.R.bool.config_chargingControlEnabled);
         } catch (Throwable t) {
-            Log.w(TAG, "Lineage HealthInterface unavailable", t);
-            return null;
+            return isBypassSupported();
+        }
+    }
+
+    public boolean isChargingControlEnabled() {
+        try {
+            return LineageSettings.System.getInt(mContext.getContentResolver(),
+                    LineageSettings.System.CHARGING_CONTROL_ENABLED, 0) != 0;
+        } catch (Throwable t) {
+            Log.w(TAG, "Failed to read CHARGING_CONTROL_ENABLED", t);
+            return false;
+        }
+    }
+
+    public boolean setChargingControlEnabled(boolean enabled) {
+        try {
+            return LineageSettings.System.putInt(mContext.getContentResolver(),
+                    LineageSettings.System.CHARGING_CONTROL_ENABLED, enabled ? 1 : 0);
+        } catch (Throwable t) {
+            Log.w(TAG, "Failed to write CHARGING_CONTROL_ENABLED", t);
+            return false;
+        }
+    }
+
+    public int getChargingControlMode() {
+        try {
+            return LineageSettings.System.getInt(mContext.getContentResolver(),
+                    LineageSettings.System.CHARGING_CONTROL_MODE, HealthInterface.MODE_AUTO);
+        } catch (Throwable t) {
+            Log.w(TAG, "Failed to read CHARGING_CONTROL_MODE", t);
+            return HealthInterface.MODE_AUTO;
+        }
+    }
+
+    public boolean setChargingControlMode(int mode) {
+        try {
+            return LineageSettings.System.putInt(mContext.getContentResolver(),
+                    LineageSettings.System.CHARGING_CONTROL_MODE, mode);
+        } catch (Throwable t) {
+            Log.w(TAG, "Failed to write CHARGING_CONTROL_MODE", t);
+            return false;
+        }
+    }
+
+    public boolean setChargingControlLimit(int limit) {
+        int clamped = clamp(limit, 70, 95);
+        try {
+            return LineageSettings.System.putInt(mContext.getContentResolver(),
+                    LineageSettings.System.CHARGING_CONTROL_LIMIT, clamped);
+        } catch (Throwable t) {
+            Log.w(TAG, "Failed to write CHARGING_CONTROL_LIMIT", t);
+            return false;
+        }
+    }
+
+    public static final int DEFAULT_START_TIME_SEC = 22 * 3600; // 10:00 PM
+    public static final int DEFAULT_TARGET_TIME_SEC = 6 * 3600; // 6:00 AM
+
+    public int getChargingControlStartTime() {
+        try {
+            int val = LineageSettings.System.getInt(mContext.getContentResolver(),
+                    LineageSettings.System.CHARGING_CONTROL_START_TIME, DEFAULT_START_TIME_SEC);
+            return clamp(val, 0, 24 * 3600);
+        } catch (Throwable t) {
+            return DEFAULT_START_TIME_SEC;
+        }
+    }
+
+    public boolean setChargingControlStartTime(int seconds) {
+        int clamped = clamp(seconds, 0, 24 * 3600);
+        try {
+            return LineageSettings.System.putInt(mContext.getContentResolver(),
+                    LineageSettings.System.CHARGING_CONTROL_START_TIME, clamped);
+        } catch (Throwable t) {
+            Log.w(TAG, "Failed to write CHARGING_CONTROL_START_TIME", t);
+            return false;
+        }
+    }
+
+    public int getChargingControlTargetTime() {
+        try {
+            int val = LineageSettings.System.getInt(mContext.getContentResolver(),
+                    LineageSettings.System.CHARGING_CONTROL_TARGET_TIME, DEFAULT_TARGET_TIME_SEC);
+            return clamp(val, 0, 24 * 3600);
+        } catch (Throwable t) {
+            return DEFAULT_TARGET_TIME_SEC;
+        }
+    }
+
+    public boolean setChargingControlTargetTime(int seconds) {
+        int clamped = clamp(seconds, 0, 24 * 3600);
+        try {
+            return LineageSettings.System.putInt(mContext.getContentResolver(),
+                    LineageSettings.System.CHARGING_CONTROL_TARGET_TIME, clamped);
+        } catch (Throwable t) {
+            Log.w(TAG, "Failed to write CHARGING_CONTROL_TARGET_TIME", t);
+            return false;
         }
     }
 
     private void pauseLineageChargingControlForBypass() {
-        HealthInterface hi = getHealthInterface();
-        if (hi == null) {
-            return;
-        }
-        try {
-            if (hi.getEnabled()) {
-                mPrefs.edit().putBoolean(KEY_RESTORE_CC, true).apply();
-                hi.setEnabled(false);
-            }
-        } catch (Throwable t) {
-            Log.w(TAG, "Failed to pause Charging Control", t);
+        if (isChargingControlEnabled()) {
+            mPrefs.edit().putBoolean(KEY_RESTORE_CC, true).apply();
+            setChargingControlEnabled(false);
         }
     }
 
@@ -425,44 +516,24 @@ public final class ChargingModeUtils {
             return;
         }
         mPrefs.edit().putBoolean(KEY_RESTORE_CC, false).apply();
-        HealthInterface hi = getHealthInterface();
-        if (hi == null) {
-            return;
-        }
-        try {
-            hi.setEnabled(true);
-        } catch (Throwable t) {
-            Log.w(TAG, "Failed to restore Charging Control", t);
-        }
+        setChargingControlEnabled(true);
     }
 
     public boolean isNightChargingEnabled() {
-        HealthInterface hi = getHealthInterface();
-        if (hi == null) return false;
-        try {
-            int mode = hi.getMode();
-            return hi.getEnabled()
-                    && (mode == HealthInterface.MODE_AUTO || mode == HealthInterface.MODE_MANUAL);
-        } catch (Throwable t) {
-            return false;
-        }
+        int mode = getChargingControlMode();
+        return isChargingControlEnabled()
+                && (mode == HealthInterface.MODE_AUTO || mode == HealthInterface.MODE_MANUAL);
     }
 
     public boolean isChargeLimitEnabled() {
-        HealthInterface hi = getHealthInterface();
-        if (hi == null) return false;
-        try {
-            return hi.getEnabled() && hi.getMode() == HealthInterface.MODE_LIMIT;
-        } catch (Throwable t) {
-            return false;
-        }
+        return isChargingControlEnabled()
+                && getChargingControlMode() == HealthInterface.MODE_LIMIT;
     }
 
     public int getChargeLimitPercent() {
-        HealthInterface hi = getHealthInterface();
-        if (hi == null) return 80;
         try {
-            int limit = hi.getLimit();
+            int limit = LineageSettings.System.getInt(mContext.getContentResolver(),
+                    LineageSettings.System.CHARGING_CONTROL_LIMIT, 80);
             return (limit >= 70 && limit <= 100) ? limit : 80;
         } catch (Throwable t) {
             return 80;

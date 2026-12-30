@@ -24,19 +24,23 @@ import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.GradientDrawable;
 import android.service.quicksettings.Tile;
 import android.service.quicksettings.TileService;
+import android.util.DisplayMetrics;
 import android.util.Log;
+import android.util.TypedValue;
 import android.view.ContextThemeWrapper;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.Window;
+import android.view.WindowManager;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.core.content.ContextCompat;
-
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.materialswitch.MaterialSwitch;
 
 import lineageos.health.HealthInterface;
@@ -106,18 +110,86 @@ public class ChargingTileService extends TileService {
         tile.updateTile();
     }
 
+    private GradientDrawable roundedRect(int color, float topDp, float bottomDp) {
+        float topPx = dpToPx(topDp);
+        float botPx = dpToPx(bottomDp);
+        GradientDrawable d = new GradientDrawable();
+        d.setShape(GradientDrawable.RECTANGLE);
+        d.setColor(color | 0xFF000000);
+        d.setCornerRadii(new float[] {
+                topPx, topPx, topPx, topPx,
+                botPx, botPx, botPx, botPx
+        });
+        return d;
+    }
+
+    private int dpToPx(float dp) {
+        return Math.round(TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, dp, getResources().getDisplayMetrics()));
+    }
+
     private void showChargingDialog() {
         Context themedContext = new ContextThemeWrapper(this,
                 com.google.android.material.R.style.Theme_Material3_DynamicColors_DayNight);
+
+        int colorSurfaceDialog = MaterialColors.getColor(themedContext,
+                com.google.android.material.R.attr.colorSurfaceContainerHigh, Color.DKGRAY);
+        int colorSurfaceCard = MaterialColors.getColor(themedContext,
+                com.google.android.material.R.attr.colorSurfaceContainerLow, Color.GRAY);
+        int colorPrimary = MaterialColors.getColor(themedContext,
+                androidx.appcompat.R.attr.colorPrimary, Color.BLUE);
+        int colorOnPrimary = MaterialColors.getColor(themedContext,
+                com.google.android.material.R.attr.colorOnPrimary, Color.WHITE);
+        int colorPrimaryContainer = MaterialColors.getColor(themedContext,
+                com.google.android.material.R.attr.colorPrimaryContainer, colorPrimary);
+        int colorOnPrimaryContainer = MaterialColors.getColor(themedContext,
+                com.google.android.material.R.attr.colorOnPrimaryContainer, colorOnPrimary);
+        int colorOnSurface = MaterialColors.getColor(themedContext,
+                com.google.android.material.R.attr.colorOnSurface, Color.WHITE);
+        int colorOnSurfaceVariant = MaterialColors.getColor(themedContext,
+                com.google.android.material.R.attr.colorOnSurfaceVariant, Color.LTGRAY);
+
         Dialog dialog = new Dialog(themedContext);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         View content = LayoutInflater.from(themedContext).inflate(R.layout.dialog_charging_qs, null);
         dialog.setContentView(content);
-        if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        }
 
+        // Apply opaque dynamic M3 surface background matching ROM theme
+        content.findViewById(R.id.qs_dialog_root)
+                .setBackground(roundedRect(colorSurfaceDialog, 28f, 28f));
+
+        View topBadge = content.findViewById(R.id.qs_top_badge);
+        GradientDrawable badgeBg = new GradientDrawable();
+        badgeBg.setShape(GradientDrawable.OVAL);
+        badgeBg.setColor(colorPrimaryContainer | 0xFF000000);
+        topBadge.setBackground(badgeBg);
+        ((ImageView) content.findViewById(R.id.qs_top_badge_icon))
+                .setImageTintList(ColorStateList.valueOf(colorOnPrimaryContainer));
+
+        ((TextView) content.findViewById(R.id.qs_title)).setTextColor(colorOnSurface);
         TextView subtitle = content.findViewById(R.id.qs_status_subtitle);
+        subtitle.setTextColor(colorOnSurfaceVariant);
+
+        content.findViewById(R.id.qs_row_bypass)
+                .setBackground(roundedRect(colorSurfaceCard, 22f, 6f));
+        content.findViewById(R.id.qs_row_night)
+                .setBackground(roundedRect(colorSurfaceCard, 6f, 22f));
+
+        ((ImageView) content.findViewById(R.id.qs_bypass_icon))
+                .setImageTintList(ColorStateList.valueOf(colorOnSurface));
+        ((ImageView) content.findViewById(R.id.qs_night_icon))
+                .setImageTintList(ColorStateList.valueOf(colorOnSurface));
+        ((TextView) content.findViewById(R.id.qs_bypass_title)).setTextColor(colorOnSurface);
+        ((TextView) content.findViewById(R.id.qs_night_title)).setTextColor(colorOnSurface);
+        TextView bypassSummary = content.findViewById(R.id.qs_bypass_summary);
+        bypassSummary.setTextColor(colorOnSurfaceVariant);
+
+        TextView btnSettings = content.findViewById(R.id.qs_btn_settings);
+        btnSettings.setTextColor(colorPrimary);
+        TextView btnDone = content.findViewById(R.id.qs_btn_done);
+        btnDone.setBackground(roundedRect(colorPrimary, 24f, 24f));
+        btnDone.setTextColor(colorOnPrimary);
+
         View btnSlow = content.findViewById(R.id.qs_speed_slow);
         View btnFast = content.findViewById(R.id.qs_speed_fast);
         View btnSuper = content.findViewById(R.id.qs_speed_superfast);
@@ -128,13 +200,9 @@ public class ChargingTileService extends TileService {
         TextView labelFast = content.findViewById(R.id.qs_speed_fast_label);
         TextView labelSuper = content.findViewById(R.id.qs_speed_superfast_label);
 
-        TextView bypassSummary = content.findViewById(R.id.qs_bypass_summary);
         MaterialSwitch switchBypass = content.findViewById(R.id.qs_switch_bypass);
         MaterialSwitch switchNight = content.findViewById(R.id.qs_switch_night);
-        View btnSettings = content.findViewById(R.id.qs_btn_settings);
-        View btnDone = content.findViewById(R.id.qs_btn_done);
 
-        int inactiveText = ContextCompat.getColor(this, R.color.charging_text_primary);
         final boolean[] updating = {false};
 
         Runnable refresh = () -> {
@@ -152,16 +220,19 @@ public class ChargingTileService extends TileService {
             boolean isFast = ChargingModeUtils.PROFILE_FAST.equals(profile);
             boolean isSuper = ChargingModeUtils.PROFILE_SUPERFAST.equals(profile);
 
-            btnSlow.setBackgroundResource(isSlow ? R.drawable.charging_qs_seg_active_bg : R.drawable.charging_card_bg);
-            btnFast.setBackgroundResource(isFast ? R.drawable.charging_qs_seg_active_bg : R.drawable.charging_card_bg);
-            btnSuper.setBackgroundResource(isSuper ? R.drawable.charging_qs_seg_active_bg : R.drawable.charging_card_bg);
+            btnSlow.setBackground(roundedRect(isSlow ? colorPrimary : colorSurfaceCard,
+                    isSlow ? 24f : 18f, isSlow ? 24f : 18f));
+            btnFast.setBackground(roundedRect(isFast ? colorPrimary : colorSurfaceCard,
+                    isFast ? 24f : 18f, isFast ? 24f : 18f));
+            btnSuper.setBackground(roundedRect(isSuper ? colorPrimary : colorSurfaceCard,
+                    isSuper ? 24f : 18f, isSuper ? 24f : 18f));
 
-            iconSlow.setImageTintList(ColorStateList.valueOf(isSlow ? Color.WHITE : inactiveText));
-            iconFast.setImageTintList(ColorStateList.valueOf(isFast ? Color.WHITE : inactiveText));
-            iconSuper.setImageTintList(ColorStateList.valueOf(isSuper ? Color.WHITE : inactiveText));
-            labelSlow.setTextColor(isSlow ? Color.WHITE : inactiveText);
-            labelFast.setTextColor(isFast ? Color.WHITE : inactiveText);
-            labelSuper.setTextColor(isSuper ? Color.WHITE : inactiveText);
+            iconSlow.setImageTintList(ColorStateList.valueOf(isSlow ? colorOnPrimary : colorOnSurface));
+            iconFast.setImageTintList(ColorStateList.valueOf(isFast ? colorOnPrimary : colorOnSurface));
+            iconSuper.setImageTintList(ColorStateList.valueOf(isSuper ? colorOnPrimary : colorOnSurface));
+            labelSlow.setTextColor(isSlow ? colorOnPrimary : colorOnSurface);
+            labelFast.setTextColor(isFast ? colorOnPrimary : colorOnSurface);
+            labelSuper.setTextColor(isSuper ? colorOnPrimary : colorOnSurface);
 
             boolean plugged = t.plugged;
             boolean bypassSupported = ChargingModeUtils.isBypassSupported();
@@ -173,8 +244,7 @@ public class ChargingTileService extends TileService {
                     ? R.string.charging_bypass_summary_active
                     : R.string.charging_bypass_summary_ready));
 
-            HealthInterface hi = mUtils.getHealthInterface();
-            switchNight.setEnabled(hi != null);
+            switchNight.setEnabled(mUtils.isChargingControlSupported());
             switchNight.setChecked(mUtils.isNightChargingEnabled());
             updating[0] = false;
         };
@@ -209,17 +279,11 @@ public class ChargingTileService extends TileService {
 
         switchNight.setOnCheckedChangeListener((b, isChecked) -> {
             if (updating[0]) return;
-            HealthInterface hi = mUtils.getHealthInterface();
-            if (hi == null) return;
-            try {
-                if (isChecked) {
-                    hi.setMode(HealthInterface.MODE_AUTO);
-                    hi.setEnabled(true);
-                } else if (hi.getMode() != HealthInterface.MODE_LIMIT) {
-                    hi.setEnabled(false);
-                }
-            } catch (Throwable t) {
-                Log.w(TAG, "Failed to toggle night charging", t);
+            if (isChecked) {
+                mUtils.setChargingControlMode(HealthInterface.MODE_AUTO);
+                mUtils.setChargingControlEnabled(true);
+            } else if (mUtils.getChargingControlMode() != HealthInterface.MODE_LIMIT) {
+                mUtils.setChargingControlEnabled(false);
             }
             refresh.run();
         });
@@ -237,6 +301,15 @@ public class ChargingTileService extends TileService {
         btnDone.setOnClickListener(v -> dialog.dismiss());
 
         showDialog(dialog);
+
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            DisplayMetrics dm = getResources().getDisplayMetrics();
+            int width = Math.min(Math.round(dm.widthPixels * 0.92f), dpToPx(380));
+            window.setLayout(width, WindowManager.LayoutParams.WRAP_CONTENT);
+            window.setGravity(Gravity.CENTER);
+        }
     }
 
     public static void requestUpdate(Context context) {

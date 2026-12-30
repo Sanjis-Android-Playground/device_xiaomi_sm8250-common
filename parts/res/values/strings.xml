@@ -201,6 +201,8 @@
     <string name="charging_night_mode_off">Off</string>
     <string name="charging_night_mode_auto">Automatic schedule (uses alarms)</string>
     <string name="charging_night_mode_manual">Custom schedule</string>
+    <string name="charging_night_start_time">Start time</string>
+    <string name="charging_night_target_time">Target full time</string>
     <string name="charging_limit_dialog_title">Charge limit</string>
     <string name="charging_limit_dialog_enable">Stop charging at target level</string>
     <string name="charging_limit_dialog_summary">Holds battery at %d%% using bypass when reached.</string>

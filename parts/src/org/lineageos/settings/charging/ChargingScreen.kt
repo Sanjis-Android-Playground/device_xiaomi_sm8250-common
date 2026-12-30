@@ -16,10 +16,12 @@
 
 package org.lineageos.settings.charging
 
+import android.app.TimePickerDialog
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.text.format.DateFormat
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -109,6 +111,20 @@ fun ChargingServiceTheme(content: @Composable () -> Unit) {
     )
 }
 
+@Composable
+private fun pageBackgroundColor() = if (isSystemInDarkTheme()) {
+    MaterialTheme.colorScheme.surface
+} else {
+    MaterialTheme.colorScheme.surfaceContainer
+}
+
+@Composable
+private fun cardContainerColor() = if (isSystemInDarkTheme()) {
+    MaterialTheme.colorScheme.surfaceContainerHigh
+} else {
+    MaterialTheme.colorScheme.surfaceContainerLowest
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChargingServiceScreen(onBack: () -> Unit) {
@@ -174,7 +190,7 @@ fun ChargingServiceScreen(onBack: () -> Unit) {
         modifier = Modifier
             .fillMaxSize()
             .nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        containerColor = pageBackgroundColor(),
         topBar = {
             LargeTopAppBar(
                 title = {
@@ -194,17 +210,15 @@ fun ChargingServiceScreen(onBack: () -> Unit) {
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            painter = painterResource(
-                                com.android.settingslib.collapsingtoolbar.R.drawable.settingslib_expressive_icon_back
-                            ),
+                            painter = painterResource(R.drawable.ic_charging_back),
                             contentDescription = "Back",
                             tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(20.dp)
                         )
                     }
                 },
-                colors = TopAppBarDefaults.largeTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = pageBackgroundColor(),
                     scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh
                 ),
                 scrollBehavior = scrollBehavior
@@ -479,7 +493,7 @@ private fun HeroStatusCard(telemetry: ChargingModeUtils.Telemetry) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLowest
+        color = cardContainerColor()
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             Row(
@@ -691,7 +705,7 @@ private fun SpeedDescriptionCard(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLowest
+        color = cardContainerColor()
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
             Row(
@@ -762,7 +776,7 @@ private fun GroupedActionRow(
             .clip(shape)
             .clickable(onClick = onClick),
         shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainerLowest
+        color = cardContainerColor()
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
@@ -814,7 +828,7 @@ private fun GroupedSwitchRow(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainerLowest
+        color = cardContainerColor()
     ) {
         Row(
             modifier = Modifier.padding(start = 18.dp, end = 14.dp, top = 14.dp, bottom = 14.dp),
@@ -870,7 +884,7 @@ private fun TemperatureCapCard(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLowest
+        color = cardContainerColor()
     ) {
         Column(modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 14.dp)) {
             Row(
@@ -971,7 +985,7 @@ private fun DetailsSection(telemetry: ChargingModeUtils.Telemetry) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLowest
+            color = cardContainerColor()
         ) {
             Row(
                 modifier = Modifier.padding(16.dp),
@@ -1011,7 +1025,7 @@ private fun DetailTile(
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLowest
+        color = cardContainerColor()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
@@ -1195,20 +1209,19 @@ private fun NightChargingDialog(
     onApplied: () -> Unit
 ) {
     val context = LocalContext.current
-    val hi = utils.getHealthInterface()
     var selectedMode by remember {
         mutableIntStateOf(
-            try {
-                if (hi == null || !hi.getEnabled() || hi.getMode() == HealthInterface.MODE_LIMIT) {
-                    HealthInterface.MODE_NONE
-                } else {
-                    hi.getMode()
-                }
-            } catch (_: Throwable) {
+            if (!utils.isChargingControlEnabled()
+                || utils.getChargingControlMode() == HealthInterface.MODE_LIMIT
+            ) {
                 HealthInterface.MODE_NONE
+            } else {
+                utils.getChargingControlMode()
             }
         )
     }
+    var startTimeSec by remember { mutableIntStateOf(utils.getChargingControlStartTime()) }
+    var targetTimeSec by remember { mutableIntStateOf(utils.getChargingControlTargetTime()) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -1239,23 +1252,57 @@ private fun NightChargingDialog(
                         )
                     }
                 }
+                AnimatedVisibility(visible = selectedMode == HealthInterface.MODE_MANUAL) {
+                    Column(modifier = Modifier.padding(top = 8.dp, start = 4.dp, end = 4.dp)) {
+                        TimePickerRow(
+                            label = stringResource(R.string.charging_night_start_time),
+                            timeText = formatTimeOfDay(context, startTimeSec),
+                            onClick = {
+                                val h = startTimeSec / 3600
+                                val m = (startTimeSec % 3600) / 60
+                                TimePickerDialog(
+                                    context,
+                                    { _, hour, minute -> startTimeSec = hour * 3600 + minute * 60 },
+                                    h, m, DateFormat.is24HourFormat(context)
+                                ).show()
+                            }
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        TimePickerRow(
+                            label = stringResource(R.string.charging_night_target_time),
+                            timeText = formatTimeOfDay(context, targetTimeSec),
+                            onClick = {
+                                val h = targetTimeSec / 3600
+                                val m = (targetTimeSec % 3600) / 60
+                                TimePickerDialog(
+                                    context,
+                                    { _, hour, minute -> targetTimeSec = hour * 3600 + minute * 60 },
+                                    h, m, DateFormat.is24HourFormat(context)
+                                ).show()
+                            }
+                        )
+                    }
+                }
             }
         },
         confirmButton = {
             Button(onClick = {
-                if (hi != null) {
-                    try {
-                        if (selectedMode == HealthInterface.MODE_NONE) {
-                            if (hi.getMode() != HealthInterface.MODE_LIMIT) {
-                                hi.setEnabled(false)
-                            }
-                        } else {
-                            hi.setMode(selectedMode)
-                            hi.setEnabled(true)
-                        }
-                    } catch (_: Throwable) {
-                        Toast.makeText(context, R.string.charging_mode_error, Toast.LENGTH_SHORT).show()
+                val ok = if (selectedMode == HealthInterface.MODE_NONE) {
+                    if (utils.getChargingControlMode() != HealthInterface.MODE_LIMIT) {
+                        utils.setChargingControlEnabled(false)
+                    } else {
+                        true
                     }
+                } else {
+                    if (selectedMode == HealthInterface.MODE_MANUAL) {
+                        utils.setChargingControlStartTime(startTimeSec)
+                        utils.setChargingControlTargetTime(targetTimeSec)
+                    }
+                    utils.setChargingControlMode(selectedMode)
+                        && utils.setChargingControlEnabled(true)
+                }
+                if (!ok) {
+                    Toast.makeText(context, R.string.charging_mode_error, Toast.LENGTH_SHORT).show()
                 }
                 onApplied()
             }) {
@@ -1271,13 +1318,58 @@ private fun NightChargingDialog(
 }
 
 @Composable
+private fun TimePickerRow(
+    label: String,
+    timeText: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            text = timeText,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary
+        )
+    }
+}
+
+private fun formatTimeOfDay(context: Context, seconds: Int): String {
+    val clamped = seconds.coerceIn(0, 24 * 3600 - 1)
+    val hour = clamped / 3600
+    val minute = (clamped % 3600) / 60
+    return if (DateFormat.is24HourFormat(context)) {
+        String.format(Locale.getDefault(), "%02d:%02d", hour, minute)
+    } else {
+        val amPm = if (hour < 12) "AM" else "PM"
+        val h12 = when {
+            hour == 0 -> 12
+            hour > 12 -> hour - 12
+            else -> hour
+        }
+        String.format(Locale.getDefault(), "%d:%02d %s", h12, minute, amPm)
+    }
+}
+
+@Composable
 private fun ChargeLimitDialog(
     utils: ChargingModeUtils,
     onDismiss: () -> Unit,
     onApplied: () -> Unit
 ) {
     val context = LocalContext.current
-    val hi = utils.getHealthInterface()
     var enabled by remember { mutableStateOf(utils.isChargeLimitEnabled()) }
     var limitPct by remember {
         mutableIntStateOf(((utils.getChargeLimitPercent().coerceIn(70, 95) / 5f).roundToInt() * 5))
@@ -1324,18 +1416,17 @@ private fun ChargeLimitDialog(
         },
         confirmButton = {
             Button(onClick = {
-                if (hi != null) {
-                    try {
-                        if (enabled) {
-                            hi.setLimit(limitPct)
-                            hi.setMode(HealthInterface.MODE_LIMIT)
-                            hi.setEnabled(true)
-                        } else if (hi.getMode() == HealthInterface.MODE_LIMIT) {
-                            hi.setEnabled(false)
-                        }
-                    } catch (_: Throwable) {
-                        Toast.makeText(context, R.string.charging_mode_error, Toast.LENGTH_SHORT).show()
-                    }
+                val ok = if (enabled) {
+                    utils.setChargingControlLimit(limitPct)
+                        && utils.setChargingControlMode(HealthInterface.MODE_LIMIT)
+                        && utils.setChargingControlEnabled(true)
+                } else if (utils.getChargingControlMode() == HealthInterface.MODE_LIMIT) {
+                    utils.setChargingControlEnabled(false)
+                } else {
+                    true
+                }
+                if (!ok) {
+                    Toast.makeText(context, R.string.charging_mode_error, Toast.LENGTH_SHORT).show()
                 }
                 onApplied()
             }) {
@@ -1351,29 +1442,30 @@ private fun ChargeLimitDialog(
 }
 
 private fun readNightSummary(context: Context, utils: ChargingModeUtils): String {
-    val hi = utils.getHealthInterface() ?: return context.getString(R.string.charging_state_unsupported)
-    return try {
-        if (!hi.getEnabled() || hi.getMode() == HealthInterface.MODE_LIMIT) {
-            context.getString(R.string.charging_state_off)
-        } else if (hi.getMode() == HealthInterface.MODE_MANUAL) {
-            context.getString(R.string.charging_state_manual)
-        } else {
-            context.getString(R.string.charging_state_auto)
-        }
-    } catch (_: Throwable) {
+    if (!utils.isChargingControlSupported()) {
+        return context.getString(R.string.charging_state_unsupported)
+    }
+    val mode = utils.getChargingControlMode()
+    return if (!utils.isChargingControlEnabled() || mode == HealthInterface.MODE_LIMIT) {
         context.getString(R.string.charging_state_off)
+    } else if (mode == HealthInterface.MODE_MANUAL) {
+        val start = formatTimeOfDay(context, utils.getChargingControlStartTime())
+        val target = formatTimeOfDay(context, utils.getChargingControlTargetTime())
+        "$start – $target"
+    } else {
+        context.getString(R.string.charging_state_auto)
     }
 }
 
 private fun readLimitSummary(context: Context, utils: ChargingModeUtils): String {
-    val hi = utils.getHealthInterface() ?: return context.getString(R.string.charging_state_unsupported)
-    return try {
-        if (hi.getEnabled() && hi.getMode() == HealthInterface.MODE_LIMIT) {
-            "${hi.getLimit()}%"
-        } else {
-            context.getString(R.string.charging_state_off)
-        }
-    } catch (_: Throwable) {
+    if (!utils.isChargingControlSupported()) {
+        return context.getString(R.string.charging_state_unsupported)
+    }
+    return if (utils.isChargingControlEnabled()
+        && utils.getChargingControlMode() == HealthInterface.MODE_LIMIT
+    ) {
+        "${utils.getChargeLimitPercent()}%"
+    } else {
         context.getString(R.string.charging_state_off)
     }
 }
