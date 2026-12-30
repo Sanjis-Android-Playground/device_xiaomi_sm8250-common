@@ -29,6 +29,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.res.Configuration;
+import org.lineageos.settings.charging.ChargingService;
 import android.os.IBinder;
 import android.os.RemoteException;
 import android.util.Log;
@@ -121,6 +122,7 @@ public class ThermalService extends Service {
                 if (!foregroundApp.equals(mCurrentApp)) {
                     mCurrentApp = foregroundApp;
                     setThermalProfile();
+                    ChargingService.onForegroundAppChanged(foregroundApp);
                 }
             } catch (Exception e) {}
         }

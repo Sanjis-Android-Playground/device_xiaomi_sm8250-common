@@ -229,10 +229,6 @@ endif
 PRODUCT_PACKAGES += \
     android.hardware.health-service.qti
 
-$(call soong_config_set,lineage_health,fast_charge_node,/sys/class/qcom-battery/restrict_chg)
-$(call soong_config_set,lineage_health,fast_charge_value_none,1)
-$(call soong_config_set,lineage_health,fast_charge_value_fast_charge,0)
-
 ifneq ($(TARGET_IS_VAB),true)
 PRODUCT_PACKAGES += \
     android.hardware.health-service.qti_recovery
@@ -294,9 +290,10 @@ $(call soong_config_set,lineage_health,charging_control_charging_path,/sys/class
 $(call soong_config_set,lineage_health,charging_control_charging_enabled,0)
 $(call soong_config_set,lineage_health,charging_control_charging_disabled,1)
 
-# input_suspend has no bypass equivalent, so advertising BYPASS would let the
-# framework report a charge-limit mode that cannot actually be applied.
-$(call soong_config_set_bool,lineage_health,charging_control_supports_bypass,false)
+# The kernel's smblib_set_prop_input_suspend() votes chg_disable_votable
+# (BYPASS_VOTER) on input_suspend=1 without suspending USB input, so writing 1
+# stops battery charging while powering the system from USB (true bypass).
+$(call soong_config_set_bool,lineage_health,charging_control_supports_bypass,true)
 
 # Logging
  SPAMMY_LOG_TAGS := \

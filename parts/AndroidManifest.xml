@@ -61,8 +61,8 @@
 
         <activity
             android:name=".charging.ChargingModeActivity"
-            android:exported="false"
-            android:label="@string/charging_mode_title"
+            android:exported="true"
+            android:label="@string/charging_service_title"
             android:theme="@style/Theme.SubSettingsBase.Expressive">
             <intent-filter>
                 <action android:name="com.android.settings.action.IA_SETTINGS" />
@@ -73,8 +73,23 @@
                 android:value="com.android.settings.category.ia.battery" />
             <meta-data
                 android:name="com.android.settings.summary"
-                android:resource="@string/charging_mode_profile_summary" />
+                android:resource="@string/charging_service_summary" />
         </activity>
+
+        <service
+            android:name=".charging.ChargingService"
+            android:exported="false" />
+
+        <service
+            android:name=".charging.ChargingTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_charging"
+            android:label="@string/charging_service_title"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
 
         <service
             android:name=".thermal.ThermalService"

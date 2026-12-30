@@ -37,13 +37,13 @@ import vendor.xiaomi.hardware.touchfeature.V1_0.ITouchFeature;
 
 public final class ThermalUtils {
 
-    protected static final int STATE_DEFAULT = 0;
-    protected static final int STATE_BENCHMARK = 1;
-    protected static final int STATE_BROWSER = 2;
-    protected static final int STATE_CAMERA = 3;
-    protected static final int STATE_DIALER = 4;
-    protected static final int STATE_GAMING = 5;
-    protected static final int STATE_STREAMING = 6;
+    public static final int STATE_DEFAULT = 0;
+    public static final int STATE_BENCHMARK = 1;
+    public static final int STATE_BROWSER = 2;
+    public static final int STATE_CAMERA = 3;
+    public static final int STATE_DIALER = 4;
+    public static final int STATE_GAMING = 5;
+    public static final int STATE_STREAMING = 6;
     private static final String THERMAL_CONTROL = "thermal_control";
     private static final String THERMAL_COOL_MODE = "thermal_cool_mode";
     private static final String THERMAL_QS_MODE = "thermal_qs_mode";
@@ -86,6 +86,10 @@ public final class ThermalUtils {
     private Display mDisplay;
     private ITouchFeature mTouchFeature = null;
     private SharedPreferences mSharedPrefs;
+
+    public static ThermalUtils getInstance(Context context) {
+        return new ThermalUtils(context.getApplicationContext());
+    }
 
     protected ThermalUtils(Context context) {
         mSharedPrefs = PreferenceManager.getDefaultSharedPreferences(context);
@@ -207,7 +211,7 @@ public final class ThermalUtils {
         writeValue(finalString);
     }
 
-    protected int getStateForPackage(String packageName) {
+    public int getStateForPackage(String packageName) {
         String value = getValue();
         String[] modes = value.split(":");
         int state = STATE_DEFAULT;

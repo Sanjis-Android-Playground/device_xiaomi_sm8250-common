@@ -152,15 +152,83 @@
     <string name="dc_dimming_enable_summary">Reduces eye strain in low light conditions</string>
     <string name="dc_dimming_enable_summary_not_supported">DC Dimming is currently not supported by the kernel</string>
 
-    <!-- Charging modes -->
-    <string name="charging_mode_title">Charging</string>
+    <!-- Charging Service -->
+    <string name="charging_service_title">Charging Service</string>
+    <string name="charging_service_summary">Charging speed, battery care, and bypass charging</string>
+    <string name="charging_mode_title">Charging Service</string>
     <string name="charging_category_title">Charging</string>
     <string name="charging_limiter_title">Limit charging speed</string>
     <string name="charging_limiter_summary">Cap the charging current to keep the battery cooler. Full speed charges fastest and runs hottest.</string>
     <string name="charging_limiter_profile_title">Charging profile</string>
-    <string name="charging_mode_profile_summary">Limit how fast the phone charges</string>
+    <string name="charging_mode_profile_summary">Charging speed, battery care, and bypass charging</string>
     <string name="charging_mode_unsupported">Charging control is not supported on this device</string>
     <string name="charging_mode_error">Could not change the charging mode</string>
+
+    <string name="charging_status_on_battery">On battery</string>
+    <string name="charging_status_charging">Charging</string>
+    <string name="charging_status_full">Full</string>
+    <string name="charging_status_bypassing">Bypassing</string>
+    <string name="charging_power_discharging_subtitle">Drawn from the battery\nright now</string>
+    <string name="charging_power_charging_subtitle">Going into the battery\nright now</string>
+    <string name="charging_power_bypass_subtitle">Powering the device\ndirectly from charger</string>
+    <string name="charging_power_full_subtitle">Battery is fully\ncharged</string>
+
+    <string name="charging_section_speed">Charging speed</string>
+    <string name="charging_speed_slow">Slow</string>
+    <string name="charging_speed_fast">Fast</string>
+    <string name="charging_speed_superfast">Superfast</string>
+    <string name="charging_speed_slow_desc">Gentle, low-heat charging that helps extend long-term battery health.</string>
+    <string name="charging_speed_fast_desc">Quick charging with balanced heat management. A good everyday choice.</string>
+    <string name="charging_speed_superfast_desc">Maximum 33 W charging negotiated by the charger and parallel charge pump.</string>
+    <string name="charging_speed_up_to">Up to %s</string>
+    <string name="charging_speed_max_hw">Max (33 W)</string>
+    <string name="charging_adjust_limit">Adjust limit</string>
+    <string name="charging_limit_sheet_title">%s limit</string>
+    <string name="charging_limit_sheet_subtitle">Most current the battery can take</string>
+    <string name="charging_limit_sheet_default">Default</string>
+    <string name="charging_limit_sheet_reset">Reset</string>
+    <string name="charging_limit_sheet_done">Done</string>
+    <string name="charging_limit_sheet_temp_hint">Charging still slows down to keep the battery under %d °C.</string>
+
+    <string name="charging_section_battery_care">Battery care</string>
+    <string name="charging_night_title">Night charging</string>
+    <string name="charging_limit_title">Charge limit</string>
+    <string name="charging_state_off">Off</string>
+    <string name="charging_state_auto">Auto schedule</string>
+    <string name="charging_state_manual">Custom schedule</string>
+    <string name="charging_state_unsupported">Not available</string>
+    <string name="charging_night_dialog_title">Night charging</string>
+    <string name="charging_night_mode_off">Off</string>
+    <string name="charging_night_mode_auto">Automatic schedule (uses alarms)</string>
+    <string name="charging_night_mode_manual">Custom schedule</string>
+    <string name="charging_limit_dialog_title">Charge limit</string>
+    <string name="charging_limit_dialog_enable">Stop charging at target level</string>
+    <string name="charging_limit_dialog_summary">Holds battery at %d%% using bypass when reached.</string>
+
+    <string name="charging_section_bypass">Bypass charging</string>
+    <string name="charging_bypass_title">Bypass charging</string>
+    <string name="charging_bypass_summary_unplugged">Connect a charger to use bypass</string>
+    <string name="charging_bypass_summary_ready">Power the phone directly without charging the battery</string>
+    <string name="charging_bypass_summary_active">Active — powering device directly from charger</string>
+    <string name="charging_bypass_gaming_title">Bypass while gaming</string>
+    <string name="charging_bypass_gaming_summary">Turns on by itself when a game or benchmark is open and a charger is connected</string>
+    <string name="charging_bypass_reconnect_title">Keep after reconnecting</string>
+    <string name="charging_bypass_reconnect_summary">Remember bypass when you unplug and plug in again. Always off after a restart.</string>
+
+    <string name="charging_section_temperature">Temperature</string>
+    <string name="charging_temp_title">Keep the battery under</string>
+    <string name="charging_temp_summary">Charging eases off to stay below this</string>
+
+    <string name="charging_section_details">Details</string>
+    <string name="charging_detail_from_battery">From battery</string>
+    <string name="charging_detail_to_battery">To battery</string>
+    <string name="charging_detail_voltage">Battery voltage</string>
+    <string name="charging_detail_stage">Charge stage</string>
+    <string name="charging_detail_charger">Charger</string>
+    <string name="charging_detail_limiting_factor">Limiting factor</string>
+    <string name="charging_info_footer">Calibrated for POCO F3 / Mi 11X (33 W PM8150B). Bypass charging and Charge limit share the kernel input_suspend node and are coordinated automatically.</string>
+    <string name="charging_qs_settings">Settings</string>
+    <string name="charging_qs_done">Done</string>
 
     <!-- AI Master Picture Engine -->
     <string name="screen_enhance_engine_title">AI Master Picture Engine</string>

@@ -21,6 +21,8 @@ import android.content.ComponentName;
 import android.content.Intent;
 import android.os.Bundle;
 
+import org.lineageos.settings.charging.ChargingModeActivity;
+import org.lineageos.settings.charging.ChargingTileService;
 import org.lineageos.settings.dirac.DiracActivity;
 import org.lineageos.settings.dirac.DiracTileService;
 import org.lineageos.settings.display.DcDimmingSettingsActivity;
@@ -61,6 +63,8 @@ public class TilePreferencesActivity extends Activity {
             target = RefreshActivity.class;
         } else if (DiracTileService.class.getName().equals(className)) {
             target = DiracActivity.class;
+        } else if (ChargingTileService.class.getName().equals(className)) {
+            target = ChargingModeActivity.class;
         }
 
         if (target != null) {

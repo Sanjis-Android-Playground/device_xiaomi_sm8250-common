@@ -55,4 +55,7 @@
         <item>restart_bootloader</item>
         <item>restart_fastboot</item>
      </string-array>
+
+    <!-- Whether to enable LineageOS Charging Control -->
+    <bool name="config_chargingControlEnabled">true</bool>
 </resources>
